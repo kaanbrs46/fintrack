@@ -19,7 +19,7 @@ jobs:
       - run: curl --fail --silent --show-error --retry 15 --retry-all-errors --max-time 5 --retry-delay 2 http://127.0.0.1:8080/api/health
       - run: |
           npm install --no-save --no-package-lock playwright@1.58.2
-          npx playwright install --with-deps chromium
+          google-chrome --version
       - name: Seed PostgreSQL through the API and capture the signed-in dashboard
         run: |
           node <<'JS'
@@ -54,7 +54,7 @@ jobs:
             }
             await request('/budget','PUT',{month,amountCents:2300000},token);
             assert.equal((await request('/entries?month='+month,'GET',undefined,token)).length,transactions.length);
-            const browser=await chromium.launch();
+            const browser=await chromium.launch({ channel: 'chrome' });
             try {
               const page=await browser.newPage({viewport:{width:1440,height:1050},timezoneId:'UTC',locale:'en-US'});
               await page.goto(base);
