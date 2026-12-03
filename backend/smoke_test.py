@@ -58,6 +58,10 @@ def main():
     assert request("GET", entries, 200, token=first) == []
     request("POST", "/api/auth/logout", 204, token=first)
     request("GET", entries, 401, token=first)
+    invalid = {"email": "invalid@example.com", "password": "incorrect"}
+    for _ in range(6):
+        request("POST", "/api/auth/login", 401, invalid)
+    request("POST", "/api/auth/login", 429, invalid)
     print("FinTrack PostgreSQL smoke test passed.")
 
 

@@ -14,6 +14,7 @@ jobs:
         with:
           node-version: '22'
       - run: dotnet build backend/FinTrack.csproj --configuration Release
+      - run: dotnet list backend/FinTrack.csproj package --vulnerable --include-transitive
       - run: npm ci && npm test && npm run build
         working-directory: frontend
   integration:

@@ -1,35 +1,41 @@
 # FinTrack
 
-A full-stack personal finance dashboard for tracking income, expenses, categories and monthly budgets. ASP.NET Core minimal API, PostgreSQL and React. All monetary calculations use integer minor units (kuruş), avoiding binary floating-point accumulation.
+[![CI](https://github.com/kaanbrs46/fintrack/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/kaanbrs46/fintrack/actions/workflows/ci.yml)
 
-## Run locally with Docker Compose
+[English introduction](INTRO.en.md) · [Türkçe tanıtım](INTRO.tr.md)
 
-Requires Docker with Compose. Copy `.env.example` to `.env` and choose a local alphanumeric database password. Then run:
+Personal finance dashboard for TRY transactions, monthly budgets, and category totals.
 
-```bash
-docker compose up --build
-```
+## Screenshot
 
-Open http://127.0.0.1:8080. Register a demo account with a password of at least ten characters; add income and expenses, edit or delete entries, set a budget and change the reporting month. PostgreSQL data persists in a named volume. The application is bound to localhost.
+![FinTrack sign-in screen](docs/screenshot.png)
 
 ## Architecture
 
-React/Vite → REST API → Npgsql → PostgreSQL. User records contain ASP.NET Core password hashes. Login returns an opaque random bearer token; the database stores only its SHA-256 hash and an eight-hour expiry. The frontend retains the token in memory (refresh requires login). Each entry or budget query is scoped to the authenticated user.
+```mermaid
+flowchart LR
+    Browser[React dashboard] --> API[ASP.NET Core API]
+    API --> Auth[Authentication and rate limiter]
+    API --> Finance[Transactions and budgets]
+    Auth --> DB[(PostgreSQL)]
+    Finance --> DB
+    Migrations[Versioned SQL migrations] --> DB
+```
 
-| Method | Endpoint | Purpose |
-|---|---|---|
-| POST | `/api/auth/register`, `/api/auth/login`, `/api/auth/logout` | Authentication |
-| GET | `/api/entries?month=2026-12` | List monthly entries |
-| POST | `/api/entries` | Create entry |
-| PUT / DELETE | `/api/entries/{id}` | Update / remove entry |
-| GET / PUT | `/api/budget` | Read / set monthly budget |
+## Run locally
 
-## Development and tests
+Install Docker with Compose, copy `.env.example` to `.env`, and set a local database password. Run `docker compose up --build` and open http://127.0.0.1:8080. Create a test account to add transactions and set a budget. PostgreSQL data persists in the Compose volume.
 
-Run the database, set `ConnectionStrings__Database` to its connection string, then run `dotnet run --project backend --urls http://localhost:5080`. For native development, expose PostgreSQL on a local port using a Compose override or use a local PostgreSQL installation. In `frontend/`, run `npm ci`, `npm run dev`, `npm test`, and `npm run build`.
+For development, start PostgreSQL, set `ConnectionStrings__Database`, and run `dotnet run --project backend --urls http://localhost:5080`. In `frontend/`, run `npm ci` and `npm run dev`.
 
-Frontend unit tests cover exact currency parsing, invalid amounts and category aggregation. CI compiles the .NET backend, runs the Node tests and builds the React frontend. The Compose job runs `python3 backend/smoke_test.py` against the app and a PostgreSQL container. It checks transaction and budget operations, account isolation and logout.
+## Design notes
 
-## Limitations
+Auth and finance endpoints are grouped separately. Database migrations are versioned SQL resources applied in a transaction with a PostgreSQL advisory lock. Existing tables are retained by the initial migration. Login and registration share a per-IP request limit. Passwords are hashed, sessions are scoped to the account, and money is stored as integer kuruş.
 
-Local educational demo, not an internet-ready financial product. No email verification, password reset, rate limiting, MFA, migrations, HTTPS termination or bank integration. The initial SQL schema is created on startup. Currency is TRY only.
+## Tests
+
+Run `npm test` and `npm run build` in `frontend/`. With the Compose stack running, `python3 backend/smoke_test.py` exercises login, transactions, budgets, account isolation, and rate limiting. Run this against a fresh test stack because it creates test accounts and consumes the authentication request quota.
+
+## License
+
+[MIT](LICENSE)
