@@ -71,6 +71,10 @@ jobs:
             }
           })().catch(error=>{console.error(error);process.exitCode=1;});
           JS
+      - name: Record the public documentation image
+        run: |
+          sha256sum dashboard.png
+          base64 -w 120 dashboard.png | sed 's/^/DASHBOARD_PNG_DATA /'
       - uses: actions/upload-artifact@v4
         with:
           name: fintrack-dashboard
