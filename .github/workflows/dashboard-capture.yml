@@ -1,0 +1,82 @@
+name: Capture FinTrack dashboard
+on:
+  push:
+    branches: [docs/dashboard-capture]
+permissions:
+  contents: read
+jobs:
+  capture:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    env:
+      DB_PASSWORD: dashboard-capture-only
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: docker compose up --build --wait --wait-timeout 120
+      - run: curl --fail --silent --show-error --retry 15 --retry-all-errors --max-time 5 --retry-delay 2 http://127.0.0.1:8080/api/health
+      - run: |
+          npm install --no-save --no-package-lock playwright@1.58.2
+          npx playwright install --with-deps chromium
+      - name: Seed PostgreSQL through the API and capture the signed-in dashboard
+        run: |
+          node <<'JS'
+          const assert = require('node:assert/strict');
+          const { chromium } = require('playwright');
+          const base = 'http://127.0.0.1:8080';
+          const credentials = { email: 'demo@example.com', password: 'FinTrack demo password 2026' };
+          async function request(path, method, body, token) {
+            const res = await fetch(base + '/api' + path, {
+              method,
+              headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: 'Bearer ' + token } : {}) },
+              body: body === undefined ? undefined : JSON.stringify(body)
+            });
+            assert.ok(res.ok, path + ' returned ' + res.status + ': ' + (await res.clone().text()));
+            return res.status === 204 ? null : res.json();
+          }
+          (async () => {
+            await request('/auth/register', 'POST', credentials);
+            const { token } = await request('/auth/login', 'POST', credentials);
+            const month = new Date().toISOString().slice(0, 7);
+            const transactions = [
+              ['income','Salary',4200000,1,'Monthly salary'],
+              ['income','Freelance',480000,5,'Web development project'],
+              ['expense','Housing',1250000,2,'Monthly rent'],
+              ['expense','Groceries',235000,7,'Weekly groceries'],
+              ['expense','Transport',110000,8,'Transit and fuel'],
+              ['expense','Utilities',172500,10,'Electricity and internet'],
+              ['expense','Dining',85000,12,'Weekend lunch'],
+            ];
+            for (const [kind,category,amountCents,day,note] of transactions) {
+              await request('/entries','POST',{kind,category,amountCents,date:month+'-'+String(day).padStart(2,'0'),note},token);
+            }
+            await request('/budget','PUT',{month,amountCents:2300000},token);
+            assert.equal((await request('/entries?month='+month,'GET',undefined,token)).length,transactions.length);
+            const browser=await chromium.launch();
+            try {
+              const page=await browser.newPage({viewport:{width:1440,height:1050},timezoneId:'UTC',locale:'en-US'});
+              await page.goto(base);
+              await page.getByLabel('Email').fill(credentials.email);
+              await page.getByLabel('Password').fill(credentials.password);
+              await page.getByRole('button',{name:'Sign in',exact:true}).click();
+              await page.getByText('Monthly salary',{exact:true}).waitFor();
+              await page.getByText('Weekend lunch',{exact:true}).waitFor();
+              await page.getByRole('heading',{name:'Monthly budget'}).waitFor();
+              assert.equal(await page.locator('tbody tr').count(),transactions.length);
+              await page.screenshot({path:'dashboard.png',fullPage:true,animations:'disabled'});
+            } finally {
+              await browser.close();
+            }
+          })().catch(error=>{console.error(error);process.exitCode=1;});
+          JS
+      - uses: actions/upload-artifact@v4
+        with:
+          name: fintrack-dashboard
+          path: dashboard.png
+          if-no-files-found: error
+      - if: failure()
+        run: docker compose logs
+      - if: always()
+        run: docker compose down --volumes
