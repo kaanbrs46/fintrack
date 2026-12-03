@@ -1,0 +1,4 @@
+export function toCents(text){if(!/^\d{1,9}(\.\d{1,2})?$/.test(text))throw Error('Enter a positive amount with up to two decimals.');const [a,b='']=text.split('.');const cents=Number(a)*100+Number(b.padEnd(2,'0'));if(cents<=0||cents>100000000000)throw Error('Amount outside allowed range.');return cents;}
+export function summarize(entries){let income=0,expense=0;const categories=new Map();for(const e of entries){if(e.kind==='income')income+=e.amountCents;else{expense+=e.amountCents;categories.set(e.category,(categories.get(e.category)||0)+e.amountCents);}}return {income,expense,balance:income-expense,categories:[...categories].sort((a,b)=>b[1]-a[1])};}
+export const money=cents=>new Intl.NumberFormat('en-US',{style:'currency',currency:'TRY'}).format(cents/100);
+export const localDate=()=>{const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;};
