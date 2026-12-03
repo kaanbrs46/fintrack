@@ -32,4 +32,4 @@ Frontend unit tests cover exact currency parsing, invalid amounts and category a
 
 ## Limitations
 
-Local educational demo, not an internet-ready financial product. No email verification, password reset, rate limiting, MFA, migrations, HTTPS termination or bank integration. The initial SQL schema is created on startup. Currency is TRY only. The backend and React build require verification with their actual dependencies; the Docker deployment has not been executed in the authoring environment.
+Local educational demo, not an internet-ready financial product. No email verification, password reset, rate limiting, MFA, migrations, HTTPS termination or bank integration. The initial SQL schema is created on startup. Currency is TRY only. GitHub Actions builds the backend and frontend and runs a Docker Compose integration check covering registration, transactions, budgets and account isolation.

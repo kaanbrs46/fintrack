@@ -16,3 +16,22 @@ jobs:
       - run: dotnet build backend/FinTrack.csproj --configuration Release
       - run: npm ci && npm test && npm run build
         working-directory: frontend
+  integration:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      DB_PASSWORD: local-ci-only-password
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build and start Docker Compose
+        run: docker compose up --build --wait --wait-timeout 120
+      - name: Exercise the API against PostgreSQL
+        run: |
+          curl --fail --silent --show-error --retry 15 --retry-connrefused --retry-delay 2 http://127.0.0.1:8080/api/health
+          python3 backend/smoke_test.py
+      - name: Show Compose logs on failure
+        if: failure()
+        run: docker compose logs
+      - name: Stop Docker Compose
+        if: always()
+        run: docker compose down --volumes
