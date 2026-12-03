@@ -6,7 +6,15 @@
 
 Personal finance dashboard for TRY transactions, monthly budgets, and category totals.
 
-## Screenshot
+## Screenshots
+
+### Dashboard
+
+The running application with sample income, expenses, and a monthly budget.
+
+![FinTrack dashboard showing monthly totals, a budget, and seven sample transactions](docs/dashboard.png)
+
+### Sign-in
 
 ![FinTrack sign-in screen](docs/screenshot.png)
 
