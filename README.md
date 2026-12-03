@@ -28,8 +28,8 @@ React/Vite → REST API → Npgsql → PostgreSQL. User records contain ASP.NET 
 
 Run the database, set `ConnectionStrings__Database` to its connection string, then run `dotnet run --project backend --urls http://localhost:5080`. For native development, expose PostgreSQL on a local port using a Compose override or use a local PostgreSQL installation. In `frontend/`, run `npm ci`, `npm run dev`, `npm test`, and `npm run build`.
 
-Frontend unit tests cover exact currency parsing, invalid amounts and category aggregation. CI is configured to compile the .NET backend, run the Node tests and build the React frontend. A backend integration test suite against PostgreSQL is the next milestone.
+Frontend unit tests cover exact currency parsing, invalid amounts and category aggregation. CI compiles the .NET backend, runs the Node tests and builds the React frontend. The Compose job runs `python3 backend/smoke_test.py` against the app and a PostgreSQL container. It checks transaction and budget operations, account isolation and logout.
 
 ## Limitations
 
-Local educational demo, not an internet-ready financial product. No email verification, password reset, rate limiting, MFA, migrations, HTTPS termination or bank integration. The initial SQL schema is created on startup. Currency is TRY only. GitHub Actions builds the backend and frontend and runs a Docker Compose integration check covering registration, transactions, budgets and account isolation.
+Local educational demo, not an internet-ready financial product. No email verification, password reset, rate limiting, MFA, migrations, HTTPS termination or bank integration. The initial SQL schema is created on startup. Currency is TRY only.
